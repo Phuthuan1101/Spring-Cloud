@@ -1,0 +1,19 @@
+spring:
+  mail:
+    host: smtp.example.com
+    port: 587
+    username: user@example.com
+    password: change-me
+
+spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+server:
+  port: 8086

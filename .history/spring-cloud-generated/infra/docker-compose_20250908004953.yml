@@ -1,0 +1,128 @@
+version: "3.8"
+services:
+  config-server:
+    build: ../app/config-server
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    depends_on:
+      - config-repo
+
+  eureka-server:
+    build: ../app/eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    depends_on:
+      - config-server
+
+  gateway:
+    build: ../app/gateway-server
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+      - config-server
+
+  admin-server:
+    build: ../app/admin-server
+    container_name: admin-server
+    ports:
+      - "8081:8081"
+    depends_on:
+      - eureka-server
+
+  auth-server:
+    build: ../app/auth-server
+    container_name: auth-server
+    ports:
+      - "8090:8090"
+    depends_on:
+      - keycloak
+      - config-server
+
+  service-product:
+    build: ../app/service-product
+    container_name: service-product
+    ports:
+      - "8082:8082"
+    depends_on:
+      - eureka-server
+      - config-server
+
+  service-user:
+    build: ../app/service-user
+    container_name: service-user
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+      - config-server
+
+  mail-service:
+    build: ../app/mail-service
+    container_name: mail-service
+    ports:
+      - "8086:8086"
+    depends_on:
+      - kafka
+      - config-server
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: keycloak
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+    command: start-dev
+    ports:
+      - "8084:8080"
+
+  zookeeper:
+    image: bitnami/zookeeper:3.8
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+
+  kafka:
+    image: bitnami/kafka:3.6
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - ALLOW_PLAINTEXT_LISTENER=yes
+    depends_on:
+      - zookeeper
+
+  config-repo:
+    image: alpine/git
+    container_name: config-repo
+    volumes:
+      - ../config-repo:/config-repo
+    command: ["sleep", "infinity"]
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: zipkin
+    ports:
+      - "9411:9411"
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_DB: microservices
+      POSTGRES_USER: msuser
+      POSTGRES_PASSWORD: mspassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
